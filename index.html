@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}</style>
+<title>E-Waste Connect</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: slim header + progress line, one centred card (65%), one stage at a time. Single light look. */
+:root{
+  --bg:#f5f6f5; --card:#fff; --ink:#252a29; --soft:#5d6562; --line:#d8ddda; --green:#24503f; --tint:#eef2f0;
+  --font:"Inter",system-ui,sans-serif; --head:"Space Grotesk",var(--font);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--font)}
+.app{min-height:100%;display:flex;flex-direction:column;gap:14px;max-width:1200px;margin:0 auto;padding-block:16px 10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance;line-height:1.2}
+p,ol,ul{margin:0;padding:0}
+ol,ul{list-style:none}
+button{font:inherit;cursor:pointer}
+a{color:var(--green);font-weight:600;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+
+header{text-align:center}
+h1{font-size:15px;letter-spacing:.18em;color:var(--green)}
+header p{color:var(--soft);font-size:13px;margin-top:4px}
+
+.progress{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.progress button{width:100%;background:none;border:0;border-top:2px solid var(--line);padding:8px 0 0;color:var(--soft);font-size:12px;text-align:left;transition:border-color .3s,color .3s}
+.progress button.done{border-color:var(--green)}
+.progress button[aria-current="step"]{border-color:var(--green);color:var(--ink);font-weight:600}
+
+main{flex:1;display:flex;align-items:center;justify-content:center}
+.card{width:65%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 40px 18px;display:flex;flex-direction:column;gap:16px;cursor:pointer;min-width:0}
+.card.end{cursor:default;width:100%}
+.deck{display:grid}
+.slide{grid-area:1/1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:14px;visibility:hidden;opacity:0;transform:translateX(24px);transition:opacity .3s,transform .3s,visibility 0s .3s}
+.slide.before{transform:translateX(-24px)}
+.slide.active{visibility:visible;opacity:1;transform:none;transition:opacity .35s .1s,transform .35s .1s}
+.card.end .deck .slide:not(.active){display:none}
+.kicker{font-size:12px;letter-spacing:.12em;color:var(--green);font-weight:600}
+h2{font-size:clamp(26px,3vw,34px);font-weight:600}
+.lead{font-size:17px;color:var(--soft);max-width:60ch}
+
+.labels{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+.labels li{border-top:1px solid var(--line);padding:10px 0;font-weight:600}
+.take{border-top:1px dashed var(--soft);padding-top:14px;font-size:14px}
+.take b{display:block;color:var(--green);font-size:12px}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:8px;align-content:start}
+h3{font-size:17px}
+.strip{border:1px solid var(--green);background:var(--tint);border-radius:8px;padding:12px 16px;font-size:14px}
+
+.seq li{display:grid;grid-template-columns:40px 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:16px}
+.seq li span{font-family:var(--head);color:var(--green);font-weight:600}
+.small{font-size:13px;color:var(--soft)}
+
+.chain{display:grid;grid-template-columns:1fr 32px 1fr 32px 1fr 32px 1fr 32px 1fr;align-items:stretch}
+.chain li:not(.arrow){border:1px solid var(--line);border-radius:10px;padding:16px 10px;text-align:center;display:grid;gap:6px;align-content:start;min-width:0}
+.chain strong{font-family:var(--head);font-size:13px;letter-spacing:.04em;color:var(--green)}
+.chain em{font-style:normal;font-size:13px}
+.arrow{align-self:center;text-align:center;color:var(--soft);position:relative;height:20px}
+.arrow::before{content:"→"}
+
+nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+nav button{border-radius:8px;padding:10px 18px;border:1px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap}
+#prev{justify-self:start}
+#next{justify-self:end;background:var(--green);border-color:var(--green);color:var(--card)}
+#prev:hover:not(:disabled){border-color:var(--ink)}
+#prev:disabled{opacity:.35;cursor:default}
+#count{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+footer{text-align:center;font-size:12px;color:var(--soft)}
+
+@media (max-width:1000px){ .card{width:85%} .card.end{width:100%} }
+@media (max-width:760px){
+  .card,.card.end{width:100%;padding:24px 18px 18px}
+  .labels,.two{grid-template-columns:minmax(0,1fr)}
+  .progress button .name{display:none}
+  .progress button{text-align:center}
+  .chain{grid-template-columns:minmax(0,1fr)}
+  .chain li:not(.arrow){padding:10px}
+  .arrow::before{content:"↓"}
+  nav button{padding:10px 12px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>E-WASTE CONNECT</h1>
+  <p>A proposed community-driven e-waste collection framework.</p>
+</header>
+
+<ol class="progress" aria-label="Journey progress">
+  <li><button type="button">01<span class="name"> Awareness</span></button></li>
+  <li><button type="button">02<span class="name"> Collection</span></button></li>
+  <li><button type="button">03<span class="name"> Handover</span></button></li>
+  <li><button type="button">04<span class="name"> Outcomes</span></button></li>
+  <li><button type="button">05<span class="name"> Data Safety</span></button></li>
+</ol>
+
+<main>
+<div class="card" id="card">
+  <div class="deck" aria-live="polite">
+
+    <section class="slide active">
+      <p class="kicker">AWARENESS AND EDUCATION</p>
+      <h2>It starts with awareness.</h2>
+      <p class="lead">Many people are unaware of how and where to dispose of old electronics. Community organisations help bridge this gap.</p>
+      <ul class="labels"><li>Rotary Clubs</li><li>Lions Clubs</li><li>Apartment RWAs</li><li>NGOs such as Saahas and Hasiru Dala</li></ul>
+      <p>Awareness is spread through community meetings, posters, WhatsApp groups and BBMP vehicle loudspeaker announcements.</p>
+      <p class="take"><b>Takeaway</b>People understand what e-waste is, why safe disposal matters and how to hand it over.</p>
+    </section>
+
+    <section class="slide">
+      <p class="kicker">COLLECTION BY BBMP</p>
+      <h2>Making collection easier.</h2>
+      <p class="lead">BBMP collects e-waste from your doorstep on fixed collection days, such as E-Waste Saturday.</p>
+      <div class="two">
+        <div class="panel"><h3>Part of Your Usual Routine</h3><p>Just as you hand over dry and wet waste, you hand over your e-waste too.</p></div>
+        <div class="panel"><h3>No Trip Needed</h3><p>No effort or inconvenience of travelling to an authorised e-waste centre, even for those who are unable to go.</p></div>
+      </div>
+      <p class="strip">BBMP only collects and transports e-waste to a designated aggregation point. It does not inspect, repair or recycle devices.</p>
+    </section>
+
+    <section class="slide">
+      <p class="kicker">HANDOVER TO E-WASTE PARTNERS</p>
+      <h2>The partners take over.</h2>
+      <p class="lead">BBMP transports the collected e-waste to a designated point, where proposed partners such as E-Parisaraa or Saahas can take over.</p>
+      <ol class="seq">
+        <li><span>01</span>Receive collected e-waste.</li>
+        <li><span>02</span>Sort and assess the collected material.</li>
+        <li><span>03</span>Process it or channel it to appropriate authorised recyclers.</li>
+      </ol>
+      <p class="small">These are proposed partnerships, subject to agreement and verification of authorisations.</p>
+    </section>
+
+    <section class="slide">
+      <p class="kicker">TWO POSSIBLE OUTCOMES</p>
+      <h2>Giving electronics the right next step.</h2>
+      <div class="two">
+        <div class="panel"><h3>A. REUSE AND DONATION</h3><p>Devices suitable for reuse may be refurbished and channelled through NGOs to children who need access to technology for education.</p></div>
+        <div class="panel"><h3>B. RESPONSIBLE RECYCLING</h3><p>Devices that cannot be reused are sent through appropriate authorised recycling channels to recover useful materials safely.</p></div>
+      </div>
+      <p class="take">Residents who prefer to sell working devices can independently visit <a href="https://www.cashify.in/" target="_blank" rel="noopener">Cashify</a>, check the estimated resale value and arrange a sale. This is a separate route, not part of BBMP's collection process.</p>
+    </section>
+
+    <section class="slide">
+      <p class="kicker">DATA PRIVACY AND SAFETY</p>
+      <h2>Your data matters.</h2>
+      <p class="lead">Some people hesitate to dispose of old electronics because they contain personal photos, documents and other private information.</p>
+      <ol class="seq">
+        <li><span>01</span>Back up important files and sign out of accounts.</li>
+        <li><span>02</span>Remove SIM and memory cards and reset the device where possible.</li>
+        <li><span>03</span>The receiving organisation must securely erase remaining data before reuse or resale.</li>
+      </ol>
+      <p>If data cannot be erased, the storage device must be securely handled and destroyed through an appropriate process.</p>
+      <p class="strip">BBMP only collects and transports devices. Secure data handling is the responsibility of the receiving organisation.</p>
+    </section>
+
+    <section class="slide">
+      <p class="kicker">SUMMARY</p>
+      <h2>The complete idea.</h2>
+      <ol class="chain">
+        <li><strong>AWARENESS</strong><em>Community groups inform residents.</em></li><li class="arrow" aria-hidden="true"></li>
+        <li><strong>BBMP COLLECTION</strong><em>Doorstep pickup, like dry and wet waste.</em></li><li class="arrow" aria-hidden="true"></li>
+        <li><strong>PARTNER HANDOVER</strong><em>Proposed partners sort and assess.</em></li><li class="arrow" aria-hidden="true"></li>
+        <li><strong>REUSE OR RECYCLE</strong><em>Suitable devices are reused. The rest are recycled.</em></li><li class="arrow" aria-hidden="true"></li>
+        <li><strong>DATA SAFETY</strong><em>Data is erased, or storage is securely destroyed.</em></li>
+      </ol>
+      <p class="small">Separate route: residents can independently sell working devices through <a href="https://www.cashify.in/" target="_blank" rel="noopener">Cashify</a>.</p>
+    </section>
+  </div>
+
+  <nav aria-label="Stage navigation">
+    <button type="button" id="prev">← Previous</button>
+    <span id="count">01 / 05</span>
+    <button type="button" id="next">Next →</button>
+  </nav>
+</div>
+</main>
+
+<footer>A proposed Design Thinking solution. Partnerships and process are illustrative and subject to implementation.</footer>
+</div>
+
+<script>
+const card = document.getElementById("card");
+const slides = [...document.querySelectorAll(".slide")];
+const steps = [...document.querySelectorAll(".progress button")];
+const prev = document.getElementById("prev");
+const next = document.getElementById("next");
+const count = document.getElementById("count");
+const SUMMARY = slides.length - 1;
+let current = 0;
+
+function show(i) {
+  current = Math.max(0, Math.min(SUMMARY, i));
+  const end = current === SUMMARY;
+  slides.forEach((s, n) => {
+    s.classList.toggle("active", n === current);
+    s.classList.toggle("before", n < current);
+    s.inert = n !== current;
+  });
+  steps.forEach((b, n) => {
+    b.classList.toggle("done", n < current);
+    if (n === current) b.setAttribute("aria-current", "step");
+    else b.removeAttribute("aria-current");
+  });
+  card.classList.toggle("end", end);
+  prev.disabled = current === 0;
+  next.textContent = end ? "Start Again" : current === SUMMARY - 1 ? "View Summary" : "Next →";
+  count.textContent = end ? "Summary" : `0${current + 1} / 0${SUMMARY}`;
+}
+
+const forward = () => show(current === SUMMARY ? 0 : current + 1);
+next.addEventListener("click", forward);
+prev.addEventListener("click", () => show(current - 1));
+steps.forEach((b, n) => b.addEventListener("click", () => show(n)));
+
+card.addEventListener("click", e => {
+  if (e.target.closest("a, button, nav")) return;
+  if (String(getSelection())) return;
+  if (current < SUMMARY) forward();
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" && current < SUMMARY) show(current + 1);
+  if (e.key === "ArrowLeft") show(current - 1);
+});
+
+show(0);
+</script>
+</body>
+</html>
